@@ -154,3 +154,28 @@ h3{font-size:15px;margin:18px 0 8px;font-weight:700}
 .ok{color:var(--olive);font-weight:600}
 .err{color:var(--red);font-weight:600}
 code{font-size:13px;background:var(--soft);padding:2px 5px;border-radius:5px;overflow-wrap:anywhere}
+
+/* anteprima pallino */
+.pill-left{left:14px;transform:none;top:auto;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 20px);background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.preview{position:absolute;z-index:700;left:12px;right:12px;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 12px);max-width:520px;background:var(--bg);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px 14px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;cursor:pointer;animation:up .18s ease-out}
+.preview[hidden]{display:none}
+.preview .t{font-weight:700;font-size:18px;line-height:1.2}
+.preview .s{color:var(--muted);font-size:14px}
+.preview .r{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.preview .x{border:0;background:var(--soft);width:34px;height:34px;border-radius:50%;font-size:16px;align-self:start}
+.preview .go{grid-column:1/-1;display:flex;gap:8px;margin-top:8px}
+.preview .go button{flex:1}
+.tag.noi{background:var(--red-soft);color:var(--red)}
+.tag.g{background:#e8f0fb;color:#2a5ea8}
+@media (prefers-color-scheme:dark){.tag.g{background:#1b2a40;color:#8fb8ef}}
+/* elenco risultati */
+.results-panel{position:absolute;z-index:800;left:0;right:0;bottom:calc(var(--tab) + env(safe-area-inset-bottom));height:68%;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:up .2s ease-out}
+.results-panel[hidden]{display:none}
+@media (min-width:900px){.results-panel{top:0;right:auto;width:400px;height:auto;border-radius:0}}
+.rp-head{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.rp-head h2{flex:1;font-size:21px}
+.rp-head select{width:auto;padding:8px 10px;font-size:14px}
+.results-panel .lista{overflow:auto;flex:1;grid-template-columns:1fr}
+.score.g{background:#e8f0fb;color:#2a5ea8}
+@media (prefers-color-scheme:dark){.score.g{background:#1b2a40;color:#8fb8ef}}
+.score small{display:block;font-family:Figtree,sans-serif;font-size:10px;font-weight:700;margin-top:-4px}

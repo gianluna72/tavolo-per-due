@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 <div id="app">
@@ -35,6 +35,20 @@
     </div>
     <button id="btn-zona" class="pill-btn" hidden>Cerca in questa zona</button>
     <button id="btn-locate" class="fab" aria-label="La mia posizione">◎</button>
+    <button id="btn-elenco" class="pill-btn pill-left">≡ Elenco <span id="elenco-n"></span></button>
+    <div id="preview" class="preview" hidden></div>
+    <div id="risultati" class="results-panel" hidden>
+      <div class="rp-head">
+        <h2 id="rp-title">Risultati</h2>
+        <select id="rp-sort" aria-label="Ordina">
+          <option value="distanza">Più vicini</option>
+          <option value="voto">Voto più alto</option>
+          <option value="nome">Nome A–Z</option>
+        </select>
+        <button class="close" id="rp-close" aria-label="Chiudi">✕</button>
+      </div>
+      <div id="rp-list" class="lista"></div>
+    </div>
     <div id="map-status" class="toast" hidden></div>
   </section>
 
@@ -115,7 +129,7 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js"></script>
-<script src="config.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

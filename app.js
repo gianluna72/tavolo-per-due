@@ -250,14 +250,31 @@ let store = null;
 let authNeeded = false;
 
 /* ---------- mappa ---------- */
-let map, layer;
+let map, layer, baseLayers = [];
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const ESRI_ATTR = 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap';
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const MAP_STYLES = [
+  { id: 'classica', nome: 'Classica', desc: 'OpenStreetMap, ricca di dettagli', layers: [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', OSM_ATTR, 19]] },
+  { id: 'strade', nome: 'Stile Google', desc: 'strade e colori simili a Google Maps', layers: [[ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', ESRI_ATTR, 19]] },
+  { id: 'chiara', nome: 'Chiara', desc: 'grigio tenue, i locali risaltano', layers: [[ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI_ATTR, 16], [ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', '', 16]] },
+  { id: 'scura', nome: 'Scura', desc: 'per la sera', layers: [[ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI_ATTR, 16], [ESRI + 'Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', '', 16]] },
+  { id: 'satellite', nome: 'Satellite', desc: 'foto aeree con i nomi dei luoghi', layers: [[ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Tiles &copy; Esri, Maxar, Earthstar Geographics', 19], [ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', '', 19]] },
+  { id: 'umanitaria', nome: 'Colorata', desc: 'OpenStreetMap con colori vivaci', layers: [['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', OSM_ATTR + ', tiles OSM France', 19]] }
+];
+function setMapStyle(id) {
+  const st = MAP_STYLES.find(x => x.id === id) || MAP_STYLES[0];
+  baseLayers.forEach(l => map.removeLayer(l));
+  // oltre lo zoom nativo lo stile ingrandisce le tile invece di lasciare grigio
+  baseLayers = st.layers.map(([url, attribution, maxNativeZoom]) => L.tileLayer(url, { attribution, maxNativeZoom, maxZoom: 20 }).addTo(map));
+  baseLayers.forEach(l => l.bringToBack());
+  LS.set('rist.mapstyle', st.id);
+  return st.id;
+}
 function initMap() {
   const last = LS.get('rist.view', null);
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView(last ? last.c : CFG.centro, last ? last.z : CFG.zoom);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
+  setMapStyle(LS.get('rist.mapstyle', 'classica'));
   layer = L.layerGroup().addTo(map);
   let moved = false;
   map.on('moveend', () => {
@@ -288,9 +305,60 @@ function renderMap() {
   for (const p of visiblePlaces()) {
     if (p.lat == null || p.lng == null) continue;
     L.marker([p.lat, p.lng], { icon: pinIcon(p), zIndexOffset: S.places[p.id] ? 1000 : 0 })
-      .bindTooltip(p.nome, { direction: 'top' })
-      .on('click', () => openDetail(p.id)).addTo(layer);
+      .bindTooltip(`<b>${esc(p.nome)}</b><br>${esc(genere(p))}${ratingText(p) ? ' · ' + esc(ratingText(p)) : ''}`, { direction: 'top' })
+      .on('click', e => { L.DomEvent.stopPropagation(e); showPreview(p.id); }).addTo(layer);
   }
+  const n = visiblePlaces().length; $('#elenco-n').textContent = n ? `(${n})` : '';
+  if (!$('#risultati').hidden) renderResults();
+}
+const genere = p => [tipoLabel(p.tipo), p.cucina && p.cucina.toLowerCase() !== tipoLabel(p.tipo).toLowerCase() ? p.cucina : null, p.prezzo ? PREZZI[p.prezzo - 1] : null].filter(Boolean).join(' · ');
+function ratingText(p) {
+  const sc = coupleScore(p.id);
+  return [sc != null ? `Noi ${fmt1(sc)}` : null, p.google_rating != null ? `Google ${fmt1(p.google_rating)}★` : null].filter(Boolean).join(' · ');
+}
+function ratingTags(p) {
+  const sc = coupleScore(p.id), open = isOpenAt(p.orari, new Date());
+  return [
+    sc != null ? `<span class="tag noi">Noi ${fmt1(sc)}/5</span>` : '',
+    p.google_rating != null ? `<span class="tag g">Google ${fmt1(p.google_rating)} ★ <span style="opacity:.7">(${(p.google_count || 0).toLocaleString('it-IT')})</span></span>` : '',
+    S.places[p.id] ? `<span class="tag">${p.stato === 'provato' ? 'Provato' : 'Da provare'}</span>` : '',
+    open === true ? '<span class="tag open">Aperto ora</span>' : open === false ? '<span class="tag closed">Chiuso ora</span>' : ''
+  ].join('');
+}
+let previewId = null;
+function showPreview(id) {
+  const p = getPlace(id); if (!p) return;
+  previewId = id;
+  const el = $('#preview'), saved = !!S.places[id];
+  el.innerHTML = `<div class="t">${esc(p.nome)}</div><button class="x" data-x aria-label="Chiudi">✕</button>
+    <div class="s" style="grid-column:1/-1">${esc(genere(p))}${p.indirizzo ? ' · ' + esc(p.indirizzo) : ''}</div>
+    <div class="r">${ratingTags(p) || '<span class="hint">Nessuna valutazione ancora</span>'}</div>
+    <div class="go">${saved ? '' : '<button class="ghost-btn" data-save>☆ Salva</button>'}<button class="primary-btn" data-open>Apri scheda</button></div>`;
+  el.hidden = false;
+  el.onclick = async e => {
+    if (e.target.closest('[data-x]')) { hidePreview(); return; }
+    if (e.target.closest('[data-save]')) {
+      await store.upsertPlace({ ...p, stato: 'da_provare', priorita: 2, aggiunto_da: ME, creato_il: new Date().toISOString() });
+      toast('Aggiunto a "Da provare"'); renderAll(); showPreview(id); return;
+    }
+    hidePreview(); openDetail(id);
+  };
+}
+function hidePreview() { $('#preview').hidden = true; previewId = null; }
+function renderResults() {
+  const sort = $('#rp-sort').value, c = map.getCenter();
+  const list = visiblePlaces().filter(p => p.lat != null).map(p => ({ p, d: map.distance(c, [p.lat, p.lng]) / 1000, v: coupleScore(p.id) ?? p.google_rating ?? -1 }));
+  if (sort === 'voto') list.sort((a, b) => b.v - a.v || a.d - b.d);
+  else if (sort === 'nome') list.sort((a, b) => a.p.nome.localeCompare(b.p.nome, 'it'));
+  else list.sort((a, b) => a.d - b.d);
+  $('#rp-title').textContent = `${list.length} ${list.length === 1 ? 'locale' : 'locali'}`;
+  $('#rp-list').innerHTML = list.length ? list.map(({ p, d }) => {
+    const sc = coupleScore(p.id);
+    const box = sc != null ? `<div class="score">${fmt1(sc)}<small>NOI</small></div>` : p.google_rating != null ? `<div class="score g">${fmt1(p.google_rating)}<small>GOOGLE</small></div>` : `<div class="score none">–</div>`;
+    const open = isOpenAt(p.orari, new Date());
+    const sub = [genere(p), d < 1 ? Math.round(d * 1000) + ' m' : fmt1(d) + ' km', open === true ? 'aperto ora' : open === false ? 'chiuso ora' : null].filter(Boolean).map(esc).join(' · ');
+    return `<button class="card" data-id="${esc(p.id)}"><div class="t">${S.places[p.id] ? (p.stato === 'provato' ? '✓ ' : '★ ') : ''}${esc(p.nome)}</div>${box}<div class="s">${sub}</div></button>`;
+  }).join('') : `<div class="empty"><b>Nessun locale in questa zona</b>Sposta la mappa e tocca "Cerca in questa zona", oppure togli qualche filtro.</div>`;
 }
 
 /* ---------- filtri ---------- */
@@ -744,6 +812,10 @@ async function renderProfilo() {
       <p id="l-msg" class="hint"></p></form>`}
     ${store.kind === 'cloud' && LOCAL_CFG.supabaseUrl ? `<p class="hint" style="margin-top:10px"><a href="#" id="c-reset">Scollega questo telefono dal cloud</a></p>` : ''}
   </div>
+  <div class="box"><h3>Stile della mappa</h3>
+    <div class="col gap" id="map-styles">${MAP_STYLES.map(st => `<button class="ghost-btn" data-style="${st.id}" style="text-align:left;${LS.get('rist.mapstyle', 'classica') === st.id ? 'border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)' : ''}"><b>${st.nome}</b>${LS.get('rist.mapstyle', 'classica') === st.id ? ' ✓' : ''}<br><span class="hint">${st.desc}</span></button>`).join('')}</div>
+    <p class="hint">Vale solo su questo telefono.</p>
+  </div>
   <div class="box"><h3>Google (facoltativo)</h3>
     <p class="hint">${GKEY() ? '<span class="ok">Chiave attiva:</span> ricerca, voti, foto, recensioni, prezzi e orari arrivano da Google.' : 'Senza chiave la ricerca usa OpenStreetMap (gratis, ma senza voti, foto e prezzi). Con una chiave Google Places arrivano voti, foto e recensioni.'}</p>
     <div class="field"><label for="g-key">Chiave API Google</label><input id="g-key" value="${esc(LOCAL_CFG.googleApiKey || '')}" placeholder="AIza…"></div>
@@ -761,6 +833,7 @@ async function renderProfilo() {
   $('#save-nome').onclick = () => { const c = LS.get('rist.cfg', {}); c.nomi = { ...(c.nomi || {}), [PERSONE[1].id]: $('#nome-lei').value.trim() || 'Lei' }; LS.set('rist.cfg', c); location.reload(); };
   const cs = $('#c-save'); if (cs) cs.onclick = () => { const c = LS.get('rist.cfg', {}); c.supabaseUrl = $('#c-url').value.trim(); c.supabaseAnonKey = $('#c-key').value.trim(); LS.set('rist.cfg', c); location.reload(); };
   const cr = $('#c-reset'); if (cr) cr.onclick = e => { e.preventDefault(); const c = LS.get('rist.cfg', {}); delete c.supabaseUrl; delete c.supabaseAnonKey; LS.set('rist.cfg', c); location.reload(); };
+  $('#map-styles').onclick = e => { const b = e.target.closest('[data-style]'); if (!b) return; setMapStyle(b.dataset.style); toast('Stile mappa cambiato'); renderProfilo(); };
   $('#g-save').onclick = () => { const c = LS.get('rist.cfg', {}); c.googleApiKey = $('#g-key').value.trim(); LS.set('rist.cfg', c); location.reload(); };
   const out = $('#c-out'); if (out) out.onclick = async () => { await store.sb.auth.signOut(); location.reload(); };
   const lf = $('#login'); if (lf) {
@@ -807,7 +880,7 @@ function setView(v) {
   if (v === 'profilo') renderProfilo();
 }
 function setMode(m) {
-  S.mode = m; $$('#mode-chips .chip').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  hidePreview(); S.mode = m; $$('#mode-chips .chip').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
   $('#btn-zona').hidden = true; renderMap();
   if (m !== 'tutti') {
     const pts = visiblePlaces().filter(p => p.lat != null).map(p => [p.lat, p.lng]);
@@ -837,6 +910,14 @@ async function start() {
   $('#lista').onclick = e => { const c = e.target.closest('.card'); if (c) openDetail(c.dataset.id); };
   $('#search-form').onsubmit = e => { e.preventDefault(); $('#search-input').blur(); searchZone($('#search-input').value.trim()); };
   $('#btn-zona').onclick = () => searchZone('');
+  map.on('click', hidePreview);
+  $('#btn-elenco').onclick = () => { hidePreview(); renderResults(); $('#risultati').hidden = false; };
+  $('#rp-close').onclick = () => $('#risultati').hidden = true;
+  $('#rp-sort').onchange = renderResults;
+  $('#rp-list').onclick = e => {
+    const c = e.target.closest('.card'); if (!c) return; const p = getPlace(c.dataset.id); if (!p) return;
+    $('#risultati').hidden = true; map.setView([p.lat, p.lng], Math.max(map.getZoom(), 16)); openDetail(p.id);
+  };
   $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeDetail(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDetail(); $('#filtri').hidden = true; } });
   $('#btn-locate').onclick = () => {
@@ -856,7 +937,7 @@ async function start() {
     try {
       store = new SupaStore(CFG.supabaseUrl, CFG.supabaseAnonKey);
       const sess = await store.session();
-      if (sess) { await store.load(); store.subscribe(() => { renderAll(); if (sheetId && !ratingEdit) renderDetail(); }); }
+      if (sess) { await store.load(); store.subscribe(() => { renderAll(); if (sheetId && !ratingEdit) renderDetail(); if (previewId) showPreview(previewId); }); }
       else authNeeded = true;
     } catch (e) { console.error(e); toast('Cloud non raggiungibile: ' + e.message, 5000); store = new LocalStore(); await store.load(); }
   } else { store = new LocalStore(); await store.load(); }
