@@ -13,8 +13,8 @@ window.APP_CONFIG = {
   googleApiKey: "AIzaSyDXvHb7G2hUfvbm8hgJdfZiEXqPsh0qCpY",
 
   persone: [
-    { id: "lui", nome: "Gianluca", colore: "#d93a2b" },
-    { id: "lei", nome: "Lei", colore: "#2b6fb3" }
+    { id: "lui", nome: "Gianluca", colore: "#1f4fd1" },
+    { id: "lei", nome: "Lei", colore: "#b8326a" }
   ],
 
   // Bari centro

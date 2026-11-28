@@ -25,7 +25,7 @@ function toast(msg, ms = 2600) {
 const LOCAL_CFG = LS.get('rist.cfg', {});
 const CFG = Object.assign({}, window.APP_CONFIG || {});
 for (const k of ['supabaseUrl', 'supabaseAnonKey', 'googleApiKey']) if (LOCAL_CFG[k]) CFG[k] = LOCAL_CFG[k];
-const PERSONE = (CFG.persone || [{ id: 'lui', nome: 'Lui', colore: '#d93a2b' }, { id: 'lei', nome: 'Lei', colore: '#2b6fb3' }])
+const PERSONE = (CFG.persone || [{ id: 'lui', nome: 'Lui', colore: '#1f4fd1' }, { id: 'lei', nome: 'Lei', colore: '#b8326a' }])
   .map(p => ({ ...p, nome: (LOCAL_CFG.nomi || {})[p.id] || p.nome }));
 const nomeDi = id => (PERSONE.find(p => p.id === id) || {}).nome || id;
 let ME = LS.get('rist.me', null);
@@ -317,7 +317,7 @@ function pinIcon(p) {
   if (S.places[p.id]) {
     const tried = p.stato === 'provato'; const sc = coupleScore(p.id);
     return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [4, 30], tooltipAnchor: [12, -18],
-      html: `<div class="pin ${tried ? 'provato' : 'salvato'}"><span>${tried ? (sc != null ? fmt1(sc) : '✓') : '★'}</span></div>` });
+      html: `<div class="pin ${tried ? 'provato' : 'salvato'}"><span>${tried ? (sc != null ? fmt1(sc) : '✓') : '♥'}</span></div>` });
   }
   return L.divIcon({ className: '', iconSize: [16, 16], iconAnchor: [8, 8], tooltipAnchor: [8, 0], html: `<div class="dot ${p.fonte === 'google' ? 'google' : ''}"></div>` });
 }
@@ -341,10 +341,10 @@ function renderMap() {
   const n = visiblePlaces().length; $('#elenco-n').textContent = n ? `(${n})` : '';
   if (!$('#risultati').hidden) renderResults();
 }
-const genere = p => [tipoLabel(p.tipo), p.cucina && p.cucina.toLowerCase() !== tipoLabel(p.tipo).toLowerCase() ? p.cucina : null, p.prezzo ? PREZZI[p.prezzo - 1] : null].filter(Boolean).join(' · ');
+const genere = p => [tipoLabel(p.tipo), p.cucina && p.cucina.toLowerCase() !== tipoLabel(p.tipo).toLowerCase() ? p.cucina : null, p.prezzo ? PREZZI[p.prezzo - 1] : null].filter(Boolean).join(', ');
 function ratingText(p) {
   const sc = coupleScore(p.id);
-  return [sc != null ? `Noi ${fmt1(sc)}` : null, p.google_rating != null ? `Google ${fmt1(p.google_rating)}★` : null].filter(Boolean).join(' · ');
+  return [sc != null ? `Noi ${fmt1(sc)}` : null, p.google_rating != null ? `Google ${fmt1(p.google_rating)}★` : null].filter(Boolean).join(', ');
 }
 function ratingTags(p) {
   const sc = coupleScore(p.id), open = isOpenAt(p.orari, new Date());
@@ -362,8 +362,8 @@ function showPreview(id) {
   const el = $('#preview'), saved = !!S.places[id];
   el.innerHTML = `<div class="t">${esc(p.nome)}</div><button class="x" data-x aria-label="Chiudi">✕</button>
     <div class="s" style="grid-column:1/-1">${esc(genere(p))}${p.indirizzo ? ' · ' + esc(p.indirizzo) : ''}</div>
-    <div class="r">${ratingTags(p) || '<span class="hint">Nessuna valutazione ancora</span>'}</div>
-    <div class="go">${saved ? '' : '<button class="ghost-btn" data-save>☆ Salva</button>'}<button class="primary-btn" data-open>Apri scheda</button></div>`;
+    <div class="r">${ratingTags(p) || '<span class="hint">Ancora nessun voto</span>'}</div>
+    <div class="go">${saved ? '' : '<button class="ghost-btn" data-save>Salva</button>'}<button class="primary-btn" data-open>Apri scheda</button></div>`;
   el.hidden = false;
   el.onclick = async e => {
     if (e.target.closest('[data-x]')) { hidePreview(); return; }
@@ -386,8 +386,8 @@ function renderResults() {
     const sc = coupleScore(p.id);
     const box = sc != null ? `<div class="score">${fmt1(sc)}<small>NOI</small></div>` : p.google_rating != null ? `<div class="score g">${fmt1(p.google_rating)}<small>GOOGLE</small></div>` : `<div class="score none">–</div>`;
     const open = isOpenAt(p.orari, new Date());
-    const sub = [genere(p), d < 1 ? Math.round(d * 1000) + ' m' : fmt1(d) + ' km', open === true ? 'aperto ora' : open === false ? 'chiuso ora' : null].filter(Boolean).map(esc).join(' · ');
-    return `<button class="card" data-id="${esc(p.id)}"><div class="t">${S.places[p.id] ? (p.stato === 'provato' ? '✓ ' : '★ ') : ''}${esc(p.nome)}</div>${box}<div class="s">${sub}</div></button>`;
+    const sub = [genere(p), d < 1 ? Math.round(d * 1000) + ' m' : fmt1(d) + ' km', open === true ? 'aperto ora' : open === false ? 'chiuso ora' : null].filter(Boolean).map(esc).join(', ');
+    return `<button class="card" data-id="${esc(p.id)}"><div class="t">${S.places[p.id] ? (p.stato === 'provato' ? '✓ ' : '') : ''}${esc(p.nome)}</div>${box}<div class="s">${sub}</div></button>`;
   }).join('') : `<div class="empty"><b>Nessun locale in questa zona</b>Sposta la mappa e tocca "Cerca in questa zona", oppure togli qualche filtro.</div>`;
 }
 
@@ -565,7 +565,7 @@ function ratingCard(pid, persona, i) {
   const nome = esc(nomeDi(persona));
   if (!r) return `<div class="rev"><span class="who p${i + 1}">${nome}</span> <span class="hint">non ha ancora votato</span></div>`;
   return `<div class="rev"><div class="row between"><span class="who p${i + 1}">${nome}</span><b>${fmt1(personScore(r))}</b></div>
-    <div class="hint">${CATS.map(c => `${c[1]} ${r[c[0]] ?? '–'}`).join(' · ')}${r.torneremmo != null ? ` · Ci tornerebbe: ${r.torneremmo ? 'sì' : 'no'}` : ''}${r.data_visita ? ` · ${new Date(r.data_visita).toLocaleDateString('it-IT')}` : ''}</div>
+    <div class="hint">${CATS.map(c => `${c[1]} ${r[c[0]] ?? '–'}`).join(', ')}${r.torneremmo != null ? ` · Ci tornerebbe: ${r.torneremmo ? 'sì' : 'no'}` : ''}${r.data_visita ? ` · ${new Date(r.data_visita).toLocaleDateString('it-IT')}` : ''}</div>
     ${r.commento ? `<div>${esc(r.commento)}</div>` : ''}</div>`;
 }
 function renderDetail() {
@@ -587,7 +587,7 @@ function renderDetail() {
 
   $('#sheet-inner').innerHTML = `
   <div class="sh-head"><div style="flex:1"><h2>${esc(p.nome)}</h2>
-    <div class="hint">${esc(tipoLabel(p.tipo))}${p.cucina ? ' · ' + esc(p.cucina) : ''}${p.prezzo ? ' · ' + PREZZI[p.prezzo - 1] : ''}</div></div>
+    <div class="hint">${esc(genere(p))}</div></div>
     <button class="close" id="sh-close" aria-label="Chiudi">✕</button></div>
   <div class="sh-body">
     ${(ours.length || gPhotos.length) ? `<div class="photos" id="sh-photos">${ours.map(ph => `<img data-ph="${esc(ph.id)}" alt="Foto nostra">`).join('')}${gPhotos.map(n => `<img src="${esc(gPhoto(n))}" alt="Foto da Google" loading="lazy">`).join('')}</div>` : ''}
@@ -599,11 +599,11 @@ function renderDetail() {
       ${p.indirizzo ? `<span class="tag">${esc(p.indirizzo)}${p.citta ? ', ' + esc(p.citta) : ''}</span>` : ''}
     </div>
     <div class="actions">
-      ${!saved ? `<button class="act" id="a-save"><b>☆</b>Salva</button>` :
-        `<button class="act ${tried ? 'tried' : 'on'}" id="a-stato"><b>${tried ? '✓' : '★'}</b>${tried ? 'Provato' : 'Segna provato'}</button>`}
-      <a class="act" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}${p.google_id ? '&destination_place_id=' + enc(p.google_id) : ''}" target="_blank" rel="noopener"><b>➜</b>Indicazioni</a>
-      ${tel ? `<a class="act" href="tel:${esc(tel.replace(/\s/g, ''))}"><b>✆</b>${esc(tel)}</a>` : ''}
-      ${site ? `<a class="act" href="${esc(site)}" target="_blank" rel="noopener"><b>⌂</b>Sito</a>` : ''}
+      ${!saved ? `<button class="act" id="a-save"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg></b>Salva</button>` :
+        `<button class="act ${tried ? 'tried' : 'on'}" id="a-stato"><b>${tried ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : '<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>'}</b>${tried ? 'Provato' : 'Segna provato'}</button>`}
+      <a class="act" href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}${p.google_id ? '&destination_place_id=' + enc(p.google_id) : ''}" target="_blank" rel="noopener"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7z"/></svg></b>Indicazioni</a>
+      ${tel ? `<a class="act" href="tel:${esc(tel.replace(/\s/g, ''))}"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5l1.5-2 4 1.5V19a1.5 1.5 0 0 1-1.6 1.5C10.5 20 4 13.5 3.5 5.6A1.5 1.5 0 0 1 5 4z"/></svg></b>Chiama</a>` : ''}
+      ${site ? `<a class="act" href="${esc(site)}" target="_blank" rel="noopener"><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.8 2.5 14.2 0 17M12 3.5c-2.5 2.8-2.5 14.2 0 17"/></svg></b>Sito</a>` : ''}
     </div>
 
     ${saved ? `<div class="box"><h3>Le nostre valutazioni</h3>
@@ -749,11 +749,11 @@ function renderList() {
   }
   el.innerHTML = list.map(p => {
     const sc = coupleScore(p.id), d = distKm(p);
-    const sub = [tipoLabel(p.tipo), p.citta, p.prezzo ? PREZZI[p.prezzo - 1] : null, d != null ? (d < 1 ? Math.round(d * 1000) + ' m' : fmt1(d) + ' km') : null].filter(Boolean).map(esc).join(' · ');
+    const sub = [tipoLabel(p.tipo), p.citta, p.prezzo ? PREZZI[p.prezzo - 1] : null, d != null ? (d < 1 ? Math.round(d * 1000) + ' m' : fmt1(d) + ' km') : null].filter(Boolean).map(esc).join(', ');
     const right = S.listTab === 'provato'
       ? (sc != null ? `<div class="score">${fmt1(sc)}</div>` : `<div class="score none">da votare</div>`)
       : `<div><span class="prio">${['Alta', 'Media', 'Bassa'][(p.priorita || 2) - 1]}</span></div>`;
-    const extra = S.listTab === 'provato' ? (torneremmo(p.id) ? `Ci torneremmo: ${torneremmo(p.id)}` : '') : [p.consigliato_da ? 'Consigliato da ' + p.consigliato_da : '', p.note || ''].filter(Boolean).join(' · ');
+    const extra = S.listTab === 'provato' ? (torneremmo(p.id) ? `Ci torneremmo: ${torneremmo(p.id)}` : '') : [p.consigliato_da ? 'Consigliato da ' + p.consigliato_da : '', p.note || ''].filter(Boolean).join(', ');
     return `<button class="card" data-id="${esc(p.id)}"><div class="t">${esc(p.nome)}</div>${right}<div class="s">${sub}</div>${extra ? `<div class="n">${esc(extra)}</div>` : ''}</button>`;
   }).join('');
 }

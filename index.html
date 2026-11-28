@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d93a2b">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Tavolo per Due">
@@ -12,9 +12,9 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Gloock&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -24,8 +24,8 @@
     <div class="map-top">
       <form id="search-form" class="searchbar" autocomplete="off">
         <input id="search-input" type="search" placeholder="Cerca: sushi, pizzeria, Polignano…" aria-label="Cerca locali o luoghi">
-        <button type="submit" class="icon-btn" aria-label="Cerca">⌕</button>
-        <button type="button" id="btn-filtri" class="icon-btn" aria-label="Filtri">☰<span id="filtri-badge" class="badge" hidden></span></button>
+        <button type="submit" class="icon-btn" aria-label="Cerca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+        <button type="button" id="btn-filtri" class="icon-btn" aria-label="Filtri"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span id="filtri-badge" class="badge" hidden></span></button>
       </form>
       <div class="chips" id="mode-chips">
         <button data-mode="tutti" class="chip on">Tutti</button>
@@ -34,8 +34,8 @@
       </div>
     </div>
     <button id="btn-zona" class="pill-btn" hidden>Cerca in questa zona</button>
-    <button id="btn-locate" class="fab" aria-label="La mia posizione">◎</button>
-    <button id="btn-elenco" class="pill-btn pill-left">≡ Elenco <span id="elenco-n"></span></button>
+    <button id="btn-locate" class="fab" aria-label="La mia posizione"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7z"/></svg></button>
+    <button id="btn-elenco" class="pill-btn pill-left">Elenco <span id="elenco-n"></span></button>
     <div id="preview" class="preview" hidden></div>
     <div id="risultati" class="results-panel" hidden>
       <div class="rp-head">
@@ -70,7 +70,7 @@
 
   <!-- STATISTICHE -->
   <section id="view-stats" class="view">
-    <header class="view-head"><h1>Noi due, a tavola</h1></header>
+    <header class="view-head"><h1>Come mangiamo</h1></header>
     <div id="stats" class="stats"></div>
   </section>
 
@@ -81,10 +81,10 @@
   </section>
 
   <nav class="tabbar" id="tabbar">
-    <button data-view="mappa" class="on"><span class="ti">⌖</span>Mappa</button>
-    <button data-view="lista"><span class="ti">♡</span>Lista</button>
-    <button data-view="stats"><span class="ti">◔</span>Statistiche</button>
-    <button data-view="profilo"><span class="ti">⚙</span>Profilo</button>
+    <button data-view="mappa" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5L9 4z"/><path d="M9 4v13M15 6.5v13"/></svg>Mappa</button>
+    <button data-view="lista"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Lista</button>
+    <button data-view="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Statistiche</button>
+    <button data-view="profilo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M14.5 14.2c3 0 5.4 1.4 6 4.8"/></svg>Profilo</button>
   </nav>
 </div>
 
@@ -121,7 +121,7 @@
 <!-- Chi sei -->
 <div id="chisei" class="modal" hidden>
   <div class="modal-card center">
-    <h2>Chi sta usando l'app?</h2>
+    <h2>Chi sei?</h2>
     <p class="hint">Serve per sapere di chi è la valutazione. Puoi cambiarlo in Profilo.</p>
     <div id="chisei-btns" class="col gap"></div>
   </div>
@@ -130,7 +130,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.gridlayer.googlemutant@0.16.0/dist/Leaflet.GoogleMutant.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js"></script>
-<script src="config.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
