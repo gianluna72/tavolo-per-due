@@ -255,6 +255,8 @@ const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 const ESRI_ATTR = 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap';
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const MAP_STYLES = [
+  { id: 'google', nome: 'Google Maps', desc: 'come l\'app Google Maps, con metro, treni e bus', google: 'roadmap', transit: true },
+  { id: 'google-sat', nome: 'Google satellite', desc: 'foto aeree di Google con strade e nomi', google: 'hybrid' },
   { id: 'classica', nome: 'Classica', desc: 'OpenStreetMap, ricca di dettagli', layers: [['https://tile.openstreetmap.org/{z}/{x}/{y}.png', OSM_ATTR, 19]] },
   { id: 'strade', nome: 'Stile Google', desc: 'strade e colori simili a Google Maps', layers: [[ESRI + 'World_Street_Map/MapServer/tile/{z}/{y}/{x}', ESRI_ATTR, 19]] },
   { id: 'chiara', nome: 'Chiara', desc: 'grigio tenue, i locali risaltano', layers: [[ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', ESRI_ATTR, 16], [ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', '', 16]] },
@@ -262,19 +264,47 @@ const MAP_STYLES = [
   { id: 'satellite', nome: 'Satellite', desc: 'foto aeree con i nomi dei luoghi', layers: [[ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', 'Tiles &copy; Esri, Maxar, Earthstar Geographics', 19], [ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', '', 19]] },
   { id: 'umanitaria', nome: 'Colorata', desc: 'OpenStreetMap con colori vivaci', layers: [['https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', OSM_ATTR + ', tiles OSM France', 19]] }
 ];
-function setMapStyle(id) {
-  const st = MAP_STYLES.find(x => x.id === id) || MAP_STYLES[0];
+let gmPromise = null, gmFailed = false;
+function loadGoogleMaps() {
+  if (window.google && google.maps && google.maps.Map) return Promise.resolve();
+  if (gmPromise) return gmPromise;
+  gmPromise = new Promise((res, rej) => {
+    window.__gmReady = () => res();
+    // Google chiama questa funzione se la chiave non può usare Maps JavaScript API
+    window.gm_authFailure = () => {
+      gmFailed = true;
+      toast('La chiave Google non può ancora mostrare la mappa: attiva "Maps JavaScript API". Intanto uso la mappa classica.', 7000);
+      setMapStyle('classica', false);
+    };
+    const sc = document.createElement('script');
+    sc.src = `https://maps.googleapis.com/maps/api/js?key=${enc(GKEY())}&v=weekly&language=it&region=IT&loading=async&callback=__gmReady`;
+    sc.async = true; sc.onerror = () => rej(new Error('Google Maps non raggiungibile'));
+    document.head.appendChild(sc);
+  });
+  return gmPromise;
+}
+function setMapStyle(id, remember = true) {
+  let st = MAP_STYLES.find(x => x.id === id) || MAP_STYLES.find(x => x.id === 'classica');
+  if (st.google && (!GKEY() || gmFailed || !L.gridLayer.googleMutant)) st = MAP_STYLES.find(x => x.id === 'classica');
   baseLayers.forEach(l => map.removeLayer(l));
-  // oltre lo zoom nativo lo stile ingrandisce le tile invece di lasciare grigio
-  baseLayers = st.layers.map(([url, attribution, maxNativeZoom]) => L.tileLayer(url, { attribution, maxNativeZoom, maxZoom: 20 }).addTo(map));
+  if (st.google) {
+    const g = L.gridLayer.googleMutant({ type: st.google, maxZoom: 21 });
+    if (st.transit) g.addGoogleLayer('TransitLayer');
+    baseLayers = [g.addTo(map)];
+    loadGoogleMaps().catch(() => { gmFailed = true; toast('Google Maps non raggiungibile: uso la mappa classica', 4000); setMapStyle('classica', false); });
+  } else {
+    // oltre lo zoom nativo lo stile ingrandisce le tile invece di lasciare grigio
+    baseLayers = st.layers.map(([url, attribution, maxNativeZoom]) => L.tileLayer(url, { attribution, maxNativeZoom, maxZoom: 20 }).addTo(map));
+  }
   baseLayers.forEach(l => l.bringToBack());
-  LS.set('rist.mapstyle', st.id);
+  if (remember) LS.set('rist.mapstyle2', st.id);
   return st.id;
 }
+const currentStyle = () => LS.get('rist.mapstyle2', GKEY() ? 'google' : 'classica');
 function initMap() {
   const last = LS.get('rist.view', null);
   map = L.map('map', { zoomControl: false, attributionControl: true }).setView(last ? last.c : CFG.centro, last ? last.z : CFG.zoom);
-  setMapStyle(LS.get('rist.mapstyle', 'classica'));
+  setMapStyle(currentStyle());
   layer = L.layerGroup().addTo(map);
   let moved = false;
   map.on('moveend', () => {
@@ -813,8 +843,8 @@ async function renderProfilo() {
     ${store.kind === 'cloud' && LOCAL_CFG.supabaseUrl ? `<p class="hint" style="margin-top:10px"><a href="#" id="c-reset">Scollega questo telefono dal cloud</a></p>` : ''}
   </div>
   <div class="box"><h3>Stile della mappa</h3>
-    <div class="col gap" id="map-styles">${MAP_STYLES.map(st => `<button class="ghost-btn" data-style="${st.id}" style="text-align:left;${LS.get('rist.mapstyle', 'classica') === st.id ? 'border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)' : ''}"><b>${st.nome}</b>${LS.get('rist.mapstyle', 'classica') === st.id ? ' ✓' : ''}<br><span class="hint">${st.desc}</span></button>`).join('')}</div>
-    <p class="hint">Vale solo su questo telefono.</p>
+    <div class="col gap" id="map-styles">${MAP_STYLES.map(st => `<button class="ghost-btn" data-style="${st.id}" style="text-align:left;${currentStyle() === st.id ? 'border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)' : ''}"><b>${st.nome}</b>${currentStyle() === st.id ? ' ✓' : ''}<br><span class="hint">${st.desc}</span></button>`).join('')}</div>
+    <p class="hint">Vale solo su questo telefono. Gli stili Google usano la vostra chiave Google.</p>
   </div>
   <div class="box"><h3>Google (facoltativo)</h3>
     <p class="hint">${GKEY() ? '<span class="ok">Chiave attiva:</span> ricerca, voti, foto, recensioni, prezzi e orari arrivano da Google.' : 'Senza chiave la ricerca usa OpenStreetMap (gratis, ma senza voti, foto e prezzi). Con una chiave Google Places arrivano voti, foto e recensioni.'}</p>
