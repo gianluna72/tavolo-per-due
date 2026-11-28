@@ -10,7 +10,7 @@ window.APP_CONFIG = {
   // Facoltativa: chiave Google Maps Platform con "Places API (New)" attiva.
   // Aggiunge voti, foto, recensioni, prezzi e orari di Google.
   // Limitala ai referrer HTTP del sito dove pubblichi l'app.
-  googleApiKey: "",
+  googleApiKey: "AIzaSyDXvHb7G2hUfvbm8hgJdfZiEXqPsh0qCpY",
 
   persone: [
     { id: "lui", nome: "Gianluca", colore: "#d93a2b" },
