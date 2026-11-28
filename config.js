@@ -4,7 +4,7 @@ window.APP_CONFIG = {
   // Supabase (database condiviso in cloud). Project URL e "anon public key"
   // da Supabase > Project Settings > API. La anon key è pubblica per design:
   // i dati sono protetti dal login e dalle regole in supabase.sql.
-  supabaseUrl: "",
+  supabaseUrl: "https://lzzwrlowvazxvmmrsykl.supabase.co",
   supabaseAnonKey: "",
 
   // Facoltativa: chiave Google Maps Platform con "Places API (New)" attiva.
