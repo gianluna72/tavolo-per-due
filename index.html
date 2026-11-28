@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d93a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tavolo per Due">
+<title>Tavolo per Due</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <!-- MAPPA -->
+  <section id="view-mappa" class="view active">
+    <div id="map"></div>
+    <div class="map-top">
+      <form id="search-form" class="searchbar" autocomplete="off">
+        <input id="search-input" type="search" placeholder="Cerca: sushi, pizzeria, Polignano…" aria-label="Cerca locali o luoghi">
+        <button type="submit" class="icon-btn" aria-label="Cerca">⌕</button>
+        <button type="button" id="btn-filtri" class="icon-btn" aria-label="Filtri">☰<span id="filtri-badge" class="badge" hidden></span></button>
+      </form>
+      <div class="chips" id="mode-chips">
+        <button data-mode="tutti" class="chip on">Tutti</button>
+        <button data-mode="salvati" class="chip">Salvati</button>
+        <button data-mode="provati" class="chip">Provati</button>
+      </div>
+    </div>
+    <button id="btn-zona" class="pill-btn" hidden>Cerca in questa zona</button>
+    <button id="btn-locate" class="fab" aria-label="La mia posizione">◎</button>
+    <div id="map-status" class="toast" hidden></div>
+  </section>
+
+  <!-- LISTA -->
+  <section id="view-lista" class="view">
+    <header class="view-head">
+      <h1>La nostra lista</h1>
+      <div class="seg" id="lista-tabs">
+        <button data-tab="da_provare" class="on">Da provare <span id="cnt-dp"></span></button>
+        <button data-tab="provato">Provati <span id="cnt-pr"></span></button>
+      </div>
+      <div class="row gap">
+        <input id="lista-q" type="search" placeholder="Filtra per nome o città">
+        <button class="ghost-btn" id="btn-filtri-2">Filtri<span id="filtri-badge-2" class="badge" hidden></span></button>
+      </div>
+    </header>
+    <div id="lista" class="lista"></div>
+  </section>
+
+  <!-- STATISTICHE -->
+  <section id="view-stats" class="view">
+    <header class="view-head"><h1>Noi due, a tavola</h1></header>
+    <div id="stats" class="stats"></div>
+  </section>
+
+  <!-- PROFILO -->
+  <section id="view-profilo" class="view">
+    <header class="view-head"><h1>Impostazioni</h1></header>
+    <div id="profilo" class="profilo"></div>
+  </section>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-view="mappa" class="on"><span class="ti">⌖</span>Mappa</button>
+    <button data-view="lista"><span class="ti">♡</span>Lista</button>
+    <button data-view="stats"><span class="ti">◔</span>Statistiche</button>
+    <button data-view="profilo"><span class="ti">⚙</span>Profilo</button>
+  </nav>
+</div>
+
+<!-- Scheda dettaglio -->
+<aside id="sheet" class="sheet" hidden aria-modal="true" role="dialog">
+  <div class="sheet-inner" id="sheet-inner"></div>
+</aside>
+
+<!-- Filtri -->
+<div id="filtri" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Filtri</h2>
+    <h3>Tipo</h3>
+    <div class="chips wrap" id="f-tipi"></div>
+    <h3>Fascia di prezzo</h3>
+    <div class="chips" id="f-prezzo"></div>
+    <h3>Aperto</h3>
+    <div class="chips" id="f-aperto">
+      <button data-v="" class="chip on">Sempre</button>
+      <button data-v="ora" class="chip">Adesso</button>
+      <button data-v="alle" class="chip">Una sera…</button>
+    </div>
+    <input type="datetime-local" id="f-quando" hidden>
+    <h3>Voto di coppia minimo</h3>
+    <div class="chips" id="f-voto"></div>
+    <p class="hint">I filtri valgono su mappa e lista. Prezzo e orari arrivano da Google o OpenStreetMap: se un locale non li ha, viene mostrato lo stesso.</p>
+    <div class="row end gap">
+      <button class="ghost-btn" id="f-reset">Azzera</button>
+      <button class="primary-btn" id="f-ok">Applica</button>
+    </div>
+  </div>
+</div>
+
+<!-- Chi sei -->
+<div id="chisei" class="modal" hidden>
+  <div class="modal-card center">
+    <h2>Chi sta usando l'app?</h2>
+    <p class="hint">Serve per sapere di chi è la valutazione. Puoi cambiarlo in Profilo.</p>
+    <div id="chisei-btns" class="col gap"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
