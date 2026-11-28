@@ -14,7 +14,7 @@ window.APP_CONFIG = {
 
   persone: [
     { id: "lui", nome: "Gianluca", colore: "#1f4fd1" },
-    { id: "lei", nome: "Lei", colore: "#b8326a" }
+    { id: "lei", nome: "Alberta", colore: "#b8326a" }
   ],
 
   // Bari centro

@@ -23,7 +23,8 @@ create table if not exists public.places (
   note text,
   consigliato_da text,
   aggiunto_da text,
-  creato_il timestamptz default now()
+  creato_il timestamptz default now(),
+  proposto_da text
 );
 
 create table if not exists public.valutazioni (
@@ -62,3 +63,6 @@ alter publication supabase_realtime add table public.places, public.valutazioni,
 insert into storage.buckets (id, name, public) values ('foto', 'foto', false) on conflict (id) do nothing;
 create policy "coppia foto storage" on storage.objects for all to authenticated
   using (bucket_id = 'foto') with check (bucket_id = 'foto');
+
+-- Aggiornamento 2026-11-28: gioco dei regali (per database creati prima)
+alter table public.places add column if not exists proposto_da text;

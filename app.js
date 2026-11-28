@@ -156,7 +156,7 @@ function torneremmo(pid) {
 const getPlace = id => S.places[id] || S.results.get(id);
 
 /* ---------- archivio: locale o Supabase ---------- */
-const PLACE_COLS = ['id', 'google_id', 'nome', 'lat', 'lng', 'indirizzo', 'citta', 'tipo', 'cucina', 'prezzo', 'telefono', 'sito', 'maps_url', 'google_rating', 'google_count', 'orari', 'fonte', 'stato', 'priorita', 'note', 'consigliato_da', 'aggiunto_da', 'creato_il'];
+const PLACE_COLS = ['id', 'google_id', 'nome', 'lat', 'lng', 'indirizzo', 'citta', 'tipo', 'cucina', 'prezzo', 'telefono', 'sito', 'maps_url', 'google_rating', 'google_count', 'orari', 'fonte', 'stato', 'priorita', 'note', 'consigliato_da', 'aggiunto_da', 'creato_il', 'proposto_da'];
 const RATING_COLS = ['place_id', 'persona', 'cibo', 'servizio', 'atmosfera', 'qualita_prezzo', 'commento', 'torneremmo', 'data_visita'];
 const pick = (o, cols) => Object.fromEntries(cols.filter(c => o[c] !== undefined).map(c => [c, o[c]]));
 
@@ -675,6 +675,8 @@ function ratingForm(pid) {
   return `<form id="rate-form" style="margin-top:14px">
     <h3>Il voto di ${esc(nomeDi(ME))}</h3>
     ${CATS.map(([k, l]) => `<div class="rate-row"><span>${l}</span><div class="stars" data-k="${k}">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" class="${(r[k] || 0) >= n ? 'on' : ''}" aria-label="${l} ${n}">${n}</button>`).join('')}</div></div>`).join('')}
+    <div class="field"><label>Chi l'ha proposto?</label><div class="proposto" id="r-prop">${propostoButtons(S.places[pid] && S.places[pid].proposto_da)}</div>
+      <span class="hint">Vale per il gioco dei regali. "Nessuno" lo lascia fuori dal gioco.</span></div>
     <div class="field"><label>Ci torneresti?</label><div class="yn" id="r-yn"><button type="button" data-v="1" class="${r.torneremmo === true ? 'on' : ''}">Sì</button><button type="button" data-v="0" class="no ${r.torneremmo === false ? 'on' : ''}">No</button></div></div>
     <div class="field"><label for="r-data">Quando ci siete stati</label><input type="date" id="r-data" value="${esc(r.data_visita || today)}"></div>
     <div class="field"><label for="r-comm">Commento</label><textarea id="r-comm" placeholder="Cosa avete preso, cosa ricordare…">${esc(r.commento || '')}</textarea></div>
@@ -691,17 +693,21 @@ function bindRatingForm(p) {
   });
   $('#r-yn').onclick = e => { const b = e.target.closest('button'); if (!b) return; r.torneremmo = b.dataset.v === '1'; $$('#r-yn button').forEach(x => x.classList.toggle('on', x === b)); };
   $('#r-cancel').onclick = () => { ratingEdit = false; renderDetail(); };
+  let prop = S.places[p.id] && S.places[p.id].proposto_da;
+  bindProposto($('#r-prop'), v => prop = v);
   f.onsubmit = async e => {
     e.preventDefault();
     if (CATS.some(([k]) => !r[k])) { toast('Dai un voto a tutte e quattro le voci'); return; }
+    if (!prop) { toast('Indica chi l\'ha proposto, oppure "Nessuno"'); return; }
     await store.upsertRating({ ...r, place_id: p.id, persona: ME, commento: $('#r-comm').value.trim() || null, data_visita: $('#r-data').value || null });
-    if (S.places[p.id].stato !== 'provato') await store.upsertPlace({ ...S.places[p.id], stato: 'provato' });
+    if (S.places[p.id].stato !== 'provato' || S.places[p.id].proposto_da !== prop) await store.upsertPlace({ ...S.places[p.id], stato: 'provato', proposto_da: prop });
     ratingEdit = false; toast('Voto salvato'); renderAll(); renderDetail();
   };
 }
 function notesForm(p) {
   return `<div class="box"><h3>Note di coppia</h3>
     <div class="field"><label>Priorità</label><div class="chips" id="n-prio">${[[1, 'Alta'], [2, 'Media'], [3, 'Bassa']].map(([v, l]) => `<button type="button" class="chip ${(p.priorita || 2) === v ? 'on' : ''}" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="field"><label>Proposto da</label><div class="proposto" id="n-prop">${propostoButtons(p.proposto_da)}</div></div>
     <div class="field"><label for="n-cons">Consigliato da</label><input id="n-cons" value="${esc(p.consigliato_da || '')}" placeholder="Es. Marco, Instagram…"></div>
     <div class="field"><label for="n-note">Note</label><textarea id="n-note" placeholder="Da provare il crudo, prenotare in terrazza…">${esc(p.note || '')}</textarea></div>
     <div class="row gap wrap">
@@ -714,10 +720,11 @@ function notesForm(p) {
 }
 function bindNotesForm(p) {
   if (!$('#n-save')) return;
-  let prio = p.priorita || 2;
+  let prio = p.priorita || 2, nprop = p.proposto_da || null;
+  bindProposto($('#n-prop'), v => nprop = v);
   $('#n-prio').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; prio = +b.dataset.v; $$('#n-prio .chip').forEach(x => x.classList.toggle('on', x === b)); };
   $('#n-save').onclick = async () => {
-    await store.upsertPlace({ ...S.places[p.id], priorita: prio, consigliato_da: $('#n-cons').value.trim() || null, note: $('#n-note').value.trim() || null, tipo: $('#n-tipo').value, prezzo: +$('#n-prezzo').value || null });
+    await store.upsertPlace({ ...S.places[p.id], priorita: prio, proposto_da: nprop, consigliato_da: $('#n-cons').value.trim() || null, note: $('#n-note').value.trim() || null, tipo: $('#n-tipo').value, prezzo: +$('#n-prezzo').value || null });
     toast('Note salvate'); renderAll(); renderDetail();
   };
   $('#n-del').onclick = async () => {
@@ -753,12 +760,113 @@ function renderList() {
     const right = S.listTab === 'provato'
       ? (sc != null ? `<div class="score">${fmt1(sc)}</div>` : `<div class="score none">da votare</div>`)
       : `<div><span class="prio">${['Alta', 'Media', 'Bassa'][(p.priorita || 2) - 1]}</span></div>`;
-    const extra = S.listTab === 'provato' ? (torneremmo(p.id) ? `Ci torneremmo: ${torneremmo(p.id)}` : '') : [p.consigliato_da ? 'Consigliato da ' + p.consigliato_da : '', p.note || ''].filter(Boolean).join(', ');
+    const extra = S.listTab === 'provato' ? [p.proposto_da && p.proposto_da !== 'nessuno' ? 'Proposto da ' + nomeDi(p.proposto_da) : '', torneremmo(p.id) ? `Ci torneremmo: ${torneremmo(p.id)}` : ''].filter(Boolean).join('. ') : [p.consigliato_da ? 'Consigliato da ' + p.consigliato_da : '', p.note || ''].filter(Boolean).join(', ');
     return `<button class="card" data-id="${esc(p.id)}"><div class="t">${esc(p.nome)}</div>${right}<div class="s">${sub}</div>${extra ? `<div class="n">${esc(extra)}</div>` : ''}</button>`;
   }).join('');
 }
 
 /* ---------- statistiche ---------- */
+/* ---------- gioco dei regali ---------- */
+function propostoButtons(cur) {
+  return [...PERSONE.map(x => [x.id, x.nome, x.colore]), ['nessuno', 'Nessuno', 'var(--muted)']]
+    .map(([v, l, c]) => `<button type="button" data-v="${esc(v)}" class="${cur === v ? 'on' : ''}" style="${cur === v ? 'background:' + esc(c) : ''}" data-c="${esc(c)}">${esc(l)}</button>`).join('');
+}
+function bindProposto(box, set) {
+  if (!box) return;
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    set(b.dataset.v);
+    $$('button', box).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.style.background = on ? x.dataset.c : ''; });
+  };
+}
+// Regole: entra nel gioco un locale provato, proposto da uno dei due e votato da entrambi.
+// In ordine di data della visita si riempiono turni da 4: 2 proposti da lui e 2 da lei.
+// Se uno propone un terzo locale prima che il turno sia pieno, quel locale aspetta il turno dopo.
+// Vince chi ha la media più alta dei voti di coppia dei suoi due locali; a pari media conta il locale migliore.
+function gameState() {
+  const [A, B] = PERSONE.map(x => x.id);
+  const visita = p => {
+    const ds = PERSONE.map(x => (S.ratings[p.id] || {})[x.id]).filter(Boolean).map(r => r.data_visita).filter(Boolean).sort();
+    return (ds[0] || '') + '|' + (p.creato_il || '');
+  };
+  const inGame = p => p.stato === 'provato' && (p.proposto_da === A || p.proposto_da === B);
+  const bothRated = p => PERSONE.every(x => (S.ratings[p.id] || {})[x.id]);
+  const items = Object.values(S.places).filter(p => inGame(p) && bothRated(p)).sort((a, b) => visita(a).localeCompare(visita(b)));
+  const attesaVoto = Object.values(S.places).filter(p => inGame(p) && !bothRated(p));
+  const rounds = []; let cur = { [A]: [], [B]: [] }; const queue = { [A]: [], [B]: [] };
+  const fill = () => {
+    let moved = true;
+    while (moved) {
+      moved = false;
+      for (const k of [A, B]) if (cur[k].length < 2 && queue[k].length) { cur[k].push(queue[k].shift()); moved = true; }
+      if (cur[A].length === 2 && cur[B].length === 2) { rounds.push(closeRound(cur, A, B, rounds.length + 1)); cur = { [A]: [], [B]: [] }; moved = true; }
+    }
+  };
+  for (const p of items) { queue[p.proposto_da].push(p); fill(); }
+  return { rounds, cur, queue, attesaVoto, A, B };
+}
+function closeRound(cur, A, B, n) {
+  const m = k => avg(cur[k].map(p => coupleScore(p.id)));
+  const best = k => Math.max(...cur[k].map(p => coupleScore(p.id)));
+  const r2 = x => Math.round(x * 100) / 100;
+  const ma = r2(m(A)), mb = r2(m(B));
+  let vince = ma > mb ? A : mb > ma ? B : null, spareggio = false;
+  if (!vince) { const ba = r2(best(A)), bb = r2(best(B)); vince = ba > bb ? A : bb > ba ? B : null; spareggio = !!vince; }
+  return { n, places: { [A]: [...cur[A]], [B]: [...cur[B]] }, medie: { [A]: ma, [B]: mb }, vince, perde: vince ? (vince === A ? B : A) : null, spareggio };
+}
+function esitoText(r) {
+  const [A, B] = PERSONE.map(x => x.id);
+  if (!r.vince) return `Pareggio perfetto, ${fmt1(r.medie[A])} a ${fmt1(r.medie[B])}: nessun regalo questa volta.`;
+  return `Vince ${nomeDi(r.vince)}, ${fmt1(r.medie[r.vince])} contro ${fmt1(r.medie[r.perde])}${r.spareggio ? ' (deciso dal locale migliore)' : ''}. ${nomeDi(r.perde)} deve un regalo ${/^[aeiouAEIOU]/.test(nomeDi(r.vince)) ? 'ad' : 'a'} ${nomeDi(r.vince)}.`;
+}
+function slotHtml(p, colore) {
+  if (!p) return `<div class="slot vuoto"><i></i>da proporre</div>`;
+  return `<div class="slot"><div class="score">${fmt1(coupleScore(p.id))}</div><a href="#" data-open="${esc(p.id)}">${esc(p.nome)}</a></div>`;
+}
+function renderGioco() {
+  const el = $('#gioco'); const g = gameState(); const { A, B } = g;
+  const vinte = k => g.rounds.filter(r => r.vince === k).length;
+  const persona = id => PERSONE.find(x => x.id === id);
+  const col = id => esc(persona(id).colore);
+  const waiting = [...g.queue[A], ...g.queue[B]];
+  el.innerHTML = `
+  <div class="tabellone">
+    ${[A, B].map(k => `<div><b style="color:${col(k)}">${vinte(k)}</b><span>${vinte(k) === 1 ? 'turno vinto' : 'turni vinti'} da ${esc(nomeDi(k))}</span></div>`).join('')}
+  </div>
+  <div class="box"><h3>Turno ${g.rounds.length + 1}, in corso</h3>
+    <div class="turno">
+      ${[A, B].map(k => `<div><h3 style="color:${col(k)}">${esc(nomeDi(k))}</h3>${slotHtml(g.cur[k][0])}${slotHtml(g.cur[k][1])}</div>`).join('')}
+    </div>
+    ${waiting.length ? `<p class="hint">Aspettano il turno dopo: ${waiting.map(p => esc(p.nome) + ' (' + esc(nomeDi(p.proposto_da)) + ')').join(', ')}.</p>` : ''}
+    ${g.attesaVoto.length ? `<p class="hint">Manca ancora un voto per: ${g.attesaVoto.map(p => esc(p.nome)).join(', ')}.</p>` : ''}
+  </div>
+  <div class="box"><h3>Regali</h3>
+    ${g.rounds.length ? [...g.rounds].reverse().map(r => `<div class="esito"><b>Turno ${r.n}.</b> ${esc(esitoText(r))}<span class="hint">${[A, B].map(k => r.places[k].map(p => p.nome).join(' e ')).map(esc).join(' contro ')}</span></div>`).join('')
+      : '<p class="hint">Il primo regalo arriva dopo quattro cene: due proposte da ciascuno.</p>'}
+  </div>
+  <details class="box regola"><summary><b>Come funziona</b></summary>
+    <p style="margin-top:12px">Quando votate un locale indicate chi l'ha proposto. Se scegliete "Nessuno" il locale resta fuori dal gioco.</p>
+    <p>Un locale entra in gioco quando l'avete votato entrambi. I locali si contano in ordine di visita, a turni di quattro: due proposti da ${esc(nomeDi(A))} e due da ${esc(nomeDi(B))}. Se uno propone un terzo locale prima che il turno sia completo, quel locale passa al turno successivo.</p>
+    <p>Alla fine del turno vince chi ha la media più alta dei voti di coppia sui suoi due locali. Chi perde fa un regalo a chi vince. A pari media decide il locale migliore; se sono pari anche quelli, niente regali.</p>
+  </details>`;
+  $$('[data-open]', el).forEach(a => a.onclick = e => { e.preventDefault(); openDetail(a.dataset.open); });
+}
+function checkGameAlert() {
+  const g = gameState(); const seen = LS.get('rist.gioco.visti', null);
+  if (seen === null) { LS.set('rist.gioco.visti', g.rounds.length); return; } // prima apertura: niente avvisi arretrati
+  if (g.rounds.length <= seen) { if (g.rounds.length < seen) LS.set('rist.gioco.visti', g.rounds.length); return; }
+  const r = g.rounds[g.rounds.length - 1];
+  LS.set('rist.gioco.visti', g.rounds.length);
+  const v = r.vince ? PERSONE.find(x => x.id === r.vince) : null;
+  $('#gioco-alert-card').innerHTML = `<h2>Turno ${r.n} finito</h2>
+    <p class="premio" style="color:${v ? esc(v.colore) : 'inherit'}">${v ? 'Ha vinto ' + esc(v.nome) : 'Pareggio'}</p>
+    <p>${esc(esitoText(r))}</p>
+    <div class="row gap end" style="margin-top:16px"><button class="ghost-btn" id="ga-vedi">Vedi il gioco</button><button class="primary-btn" id="ga-ok">Ok</button></div>`;
+  $('#gioco-alert').hidden = false;
+  $('#ga-ok').onclick = () => $('#gioco-alert').hidden = true;
+  $('#ga-vedi').onclick = () => { $('#gioco-alert').hidden = true; closeDetail(); setView('gioco'); };
+}
+
 function renderStats() {
   const el = $('#stats');
   const all = Object.values(S.places), tried = all.filter(p => p.stato === 'provato');
@@ -907,6 +1015,7 @@ function setView(v) {
   if (v === 'mappa') setTimeout(() => map.invalidateSize(), 50);
   if (v === 'lista') renderList();
   if (v === 'stats') renderStats();
+  if (v === 'gioco') renderGioco();
   if (v === 'profilo') renderProfilo();
 }
 function setMode(m) {
@@ -922,6 +1031,8 @@ function renderAll() {
   renderMap();
   if ($('#view-lista').classList.contains('active')) renderList(); else { const all = Object.values(S.places); $('#cnt-dp').textContent = all.filter(p => p.stato !== 'provato').length || ''; $('#cnt-pr').textContent = all.filter(p => p.stato === 'provato').length || ''; }
   if ($('#view-stats').classList.contains('active')) renderStats();
+  if ($('#view-gioco').classList.contains('active')) renderGioco();
+  checkGameAlert();
 }
 function askWho() {
   if (ME && PERSONE.some(p => p.id === ME)) return;
