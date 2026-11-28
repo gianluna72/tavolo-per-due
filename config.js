@@ -5,7 +5,7 @@ window.APP_CONFIG = {
   // da Supabase > Project Settings > API. La anon key è pubblica per design:
   // i dati sono protetti dal login e dalle regole in supabase.sql.
   supabaseUrl: "https://lzzwrlowvazxvmmrsykl.supabase.co",
-  supabaseAnonKey: "",
+  supabaseAnonKey: "sb_publishable_y5csYBDPDyd12IZGSBNxEw_59G6CPUu",
 
   // Facoltativa: chiave Google Maps Platform con "Places API (New)" attiva.
   // Aggiunge voti, foto, recensioni, prezzi e orari di Google.
